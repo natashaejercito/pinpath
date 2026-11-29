@@ -1,0 +1,68 @@
+[
+  {
+    "time": "2026-11-20T19:02",
+    "action": "search",
+    "item": "white leather sneakers"
+  },
+  {
+    "time": "2026-11-20T19:05",
+    "action": "click",
+    "item": "Nike Air Force 1 white"
+  },
+  {
+    "time": "2026-11-20T19:07",
+    "action": "save",
+    "item": "sneaker wall display shelf"
+  },
+  {
+    "time": "2026-11-20T21:40",
+    "action": "view",
+    "item": "orange cat sleeping in sun"
+  },
+  {
+    "time": "2026-11-21T10:15",
+    "action": "save",
+    "item": "minimal white desk setup"
+  },
+  {
+    "time": "2026-11-21T10:18",
+    "action": "search",
+    "item": "minimal desk lamp"
+  },
+  {
+    "time": "2026-11-21T10:20",
+    "action": "click",
+    "item": "wooden monitor stand"
+  },
+  {
+    "time": "2026-11-21T14:30",
+    "action": "save",
+    "item": "pastel phone wallpaper"
+  },
+  {
+    "time": "2026-11-22T18:45",
+    "action": "search",
+    "item": "New Balance 550 outfit"
+  },
+  {
+    "time": "2026-11-22T18:50",
+    "action": "add_to_cart",
+    "item": "New Balance 550 white green"
+  },
+  {
+    "time": "2026-11-23T09:10",
+    "action": "view",
+    "item": "speckled ceramic mug"
+  },
+  {
+    "time": "2026-11-23T20:05",
+    "action": "save",
+    "item": "cozy study corner with plants"
+  },
+  {
+    "time": "2026-11-23T20:08",
+    "action": "add_to_cart",
+    "item": "LED desk lamp warm light"
+  },
+  { "time": "2026-11-24T22:30", "action": "view", "item": "cat meme" }
+]
