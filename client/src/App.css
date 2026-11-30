@@ -1,0 +1,12 @@
+main { max-width: 560px; margin: 40px auto; font-family: system-ui, sans-serif; }
+.subtitle { color: #666; }
+.card { border: 1px solid #ddd; border-radius: 16px; padding: 16px; margin: 12px 0; }
+.card.confirm { border-color: #2e7d32; background: #f1f8f1; }
+.card.reject { opacity: 0.45; }
+.card-header { display: flex; align-items: center; gap: 10px; }
+.card-header h3 { margin: 0; flex: 1; }
+.rank { color: #e60023; font-weight: 700; }
+.confidence { color: #888; font-size: 14px; }
+.evidence { color: #555; font-size: 14px; }
+.actions { display: flex; gap: 8px; }
+.actions button { border-radius: 999px; border: 1px solid #ccc; padding: 6px 12px; cursor: pointer; background: white; }
