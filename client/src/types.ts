@@ -8,9 +8,10 @@ export type Journey = {
 export type FeedbackAction = "confirm" | "reject" | "rename";
 
 export type FeedbackEvent = {
-  journeyName: string; // name the model gave it
+  logHash: string;
+  journeyName: string;
   action: FeedbackAction;
-  newName?: string; // only for rename
-  rank: number; // where it was in the list when tapped
-  time: string; // ISO timestamp
+  newName?: string;
+  rank: number;
+  time: string;
 };
