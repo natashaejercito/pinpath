@@ -7,11 +7,15 @@ export default function App() {
   const [journeys, setJourneys] = useState<Journey[]>([]);
   const [status, setStatus] = useState<Record<string, FeedbackAction>>({});
   const [loading, setLoading] = useState(true);
+  const [logHash, setLogHash] = useState("");
 
   useEffect(() => {
     fetch("/journeys")
       .then((r) => r.json())
-      .then((data) => setJourneys(data.journeys))
+      .then((data) => {
+        setJourneys(data.journeys);
+        setLogHash(data.logHash);
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -21,13 +25,21 @@ export default function App() {
     newName?: string,
   ) {
     const event: FeedbackEvent = {
+      logHash,
       journeyName: j.name,
       action,
       newName,
       rank: j.rank,
       time: new Date().toISOString(),
     };
-    console.log("feedback", event); // next step: POST this to /feedback
+
+    fetch("/feedback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(event),
+    }).catch((err) => console.error("feedback failed", err));
+
+    // update the card on screen (green / faded / renamed)
     setStatus((s) => ({ ...s, [j.name]: action }));
     if (action === "rename" && newName) {
       setJourneys((js) =>
