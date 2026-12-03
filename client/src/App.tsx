@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import JourneyCard from "./JourneyCard";
-import type { Journey, FeedbackAction, FeedbackEvent } from "./types";
+import type { Journey, FeedbackAction, FeedbackEvent, PinAction} from "./types";
 import "./App.css";
+
 
 export default function App() {
   const [journeys, setJourneys] = useState<Journey[]>([]);
@@ -61,8 +62,22 @@ export default function App() {
           journey={j}
           status={j.confirmed ? "confirm" : undefined}
           onFeedback={(action, newName) => handleFeedback(j, action, newName)}
+          onPinEvent={(pin, action) => handlePinEvent(j, pin, action)}
         />
       ))}
     </main>
   );
+  async function handlePinEvent(j: Journey, pin: string, action: PinAction) {
+    try {
+      await fetch("/pin-events", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ logHash, journeyId: j.id, pin, action }),
+      });
+      if (action !== "view") await loadJourneys(); // views don't change the score, so no reload
+    } catch (err) {
+      console.error("pin event failed", err);
+    }
+  }
 }
+
