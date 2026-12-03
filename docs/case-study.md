@@ -1,6 +1,7 @@
 # PinPath — Case Study (Draft)
 
-> Status: rough draft. Started Nov 2026 alongside v1. Results section gets filled in after v2.
+> Status: working draft. Started Nov 2026. Updated Dec 2026 after building feedback and re-ranking.
+> Results section gets filled in once I run measurements.
 
 ## Why I built this
 
@@ -23,7 +24,7 @@ The problem is that by then, I'm often not interested anymore. For me, saving th
 
 So the feed keeps inspiring me toward a goal I've already finished or abandoned.
 
-I also noticed a similar pattern in Shop the Look, I tapped an outfit pin and the exact jacket (Canada Goose fleece) was in the results, but only after a long scroll past similar red fleeces. The right match was there, just not ranked for what I was actually looking for. 
+I noticed a similar pattern in shop-the-look. I tapped an outfit pin, and the exact jacket (a Canada Goose fleece) was in the results, but only after a long scroll past similar red fleeces. The right match was there, just not ranked for what I was actually looking for.
 
 ## The problem Pinterest describes
 
@@ -38,36 +39,108 @@ User interest isn't consistent. A journey can **end** (I got what I needed) or b
 
 PinPath explores two things:
 
-1. **Turning feedback into a better ranked list of journeys.** This combines explicit signals (confirm / reject / rename) with implicit ones (view → click → save → add to cart → checkout, each weighted differently).
-2. **Detecting when a journey is done or abandoned.** I want to go beyond time since the last engagement and use signals like a burst of saves followed by silence, or no clicks on any shopping links.
+1. **Combining explicit and implicit feedback into a better ranked list of journeys.**
+2. **Detecting when a journey is done or abandoned**, using the *reasons* people stop (reaching the goal, price, availability) and feedback, not just time since the last engagement.
 
 The goal is to stay true to "inspiration to realization": keep inspiring while someone is still working toward a goal, and step back once they've realized it or moved on.
 
-## What I've built so far
+---
 
-**v1 (Nov 2026)**
-- A fake activity log based on my own feed: two real goals (a sneaker collection and a study desk setup) plus noise (cats, wallpapers, a ceramic mug)
-- Weighted actions: view 1, click 2, search 2, save 3, add to cart 5, checkout 6
-- One Express route that sends the weighted log to an LLM and gets back strict JSON with ranked journeys
+## Build log & design decisions
 
-**First result:** the model returned
-1. "Buy white retro sneakers"
-2. "Set up a minimal cozy desk"
+### 1. Inferring journeys from activity
 
-It ignored all the noise. It also picked up on "white retro" from the specific sneakers in the log, which is the kind of specific naming the blog describes.
+**Built:** a fake activity log based on my own feed. It has two real goals (a sneaker collection and a study desk setup) plus noise (cat pics, a wallpaper, a ceramic mug). Each action has a weight. One Express route sends the weighted log to an LLM and asks for **strict JSON** with up to 3 ranked journeys, each with a confidence score and the evidence behind it.
 
-## Next steps
+**First result:** the model returned "Buy white retro sneakers" and "Set up a minimal cozy desk", and ignored all the noise. It picked up on "white retro" from the specific sneakers in the log.
 
-- [ ] Journey cards with confirm / reject / rename, logging every tap
-- [ ] Feed that boosts confirmed journeys and fades rejected ones
-- [ ] Re-ranker that combines explicit and implicit feedback
-- [ ] Journey state: active / done / abandoned
-- [ ] Measure whether rankings actually improve
+**Note:** the confidence percentage is the LLM's own guess, not a calibrated number. Treat it as one input, not the score.
 
-## Results
+### 2. Caching journeys
 
-_To fill in after v2._
+**Problem:** every refresh called the LLM again, and the names drifted ("white retro sneakers" one time, "white sneaker purchase" the next). Feedback tied to a name that disappears on the next refresh is useless.
+
+**Built:** journeys are cached in SQLite, keyed by a hash of the activity log. The LLM is only called again when the log changes, or when forced with `?refresh=1`.
+
+**Takeaway:** feedback needs a **stable target**. Caching isn't just about speed and cost here; it's what makes feedback meaningful.
+
+### 3. Saving explicit feedback
+
+**Built:** each journey card has three buttons: **"That's me"** (confirm), **"Not really"** (reject) and **Rename**. Every tap is saved to SQLite with the journey, the action, its rank at the time and a timestamp.
+
+**Bug I found:** renaming a journey changed the name the server tracked, so later taps were saved under a name it had never seen. **Fix:** each journey now has a fixed `id` (its original name), separate from its display name.
+
+### 4. Re-ranking from feedback
+
+**Decisions:**
+- **Rejected journeys drop off the list**, but stay saved. When the LLM is called again, it's told not to suggest them. *Tested:* after rejecting the sneakers journey and forcing a refresh, the LLM didn't bring it back.
+- **Renamed journeys** keep their spot and show the user's name.
+- **Rejected ≠ past interest.** A reject means "your guess was wrong," not "I used to care about this." Finished or abandoned journeys belong in a future **archive**, not in the reject pile. That keeps the active list focused on *now*.
+
+### 5. Explicit vs. implicit feedback
+
+**The distinction:** the difference isn't how *strong* a signal is. It's whether the user **tells** you (explicit) or you **infer** it from what they do (implicit).
+
+- **Explicit:** "That's me", "Not really", rename. The user is answering a question about their goal.
+- **Implicit:** everything inferred from behaviour. It ranges from weak (a click) to strong (add to cart), but it's all still a guess.
+
+**Signal ladder (starting guess, meant to be tuned):**
+
+| Signal | Kind | Points |
+|---|---|---|
+| View | implicit | 0 (logged, not scored yet) |
+| Click | implicit | 2 |
+| Save | implicit | 3 |
+| Shop the look | implicit | 4 |
+| Add to cart | implicit | 5 |
+| "That's me" | explicit | 10 |
+| "Not really" | explicit | removes the journey |
+
+A click is worth a fifth of a confirm, so it takes several to equal one clear "yes." I added **shop the look** between save and add to cart: using it means "I want this exact thing," which is stronger than saving but not yet buying.
+
+**Built:** a small feed of pins under each journey. Clicking a pin, or using Save / Shop / Cart, is logged as an implicit event. Each journey's implicit score is the **best action taken on each pin, added up**, so tapping the same pin 20 times can't game it.
+
+**Open issue: saves are ambiguous.** My own heels story shows that a save can mean "I'm interested," *or* "I'm done here." For now saves count as positive. A burst of saves followed by silence is exactly the done-or-abandoned signal I want to detect later.
+
+**Open issue: "scrolled past" is on hold.** I wanted ignoring a pin to cost a point. But done naively, journeys with more pins sink just for having more pins, not because the user cares less. Doing it fairly needs **normalization** (scoring relative to how many pins were shown). For now, views are logged so the data exists, but they score 0.
+
+### 6. Confirms vs. implicit activity: who wins?
+
+**The tension:** what should rank higher, a journey the user said "That's me" to, or one they've been actively shopping in?
+
+**What I tried:** first, confirms always jumped to the top. Then I switched to points: a confirm is worth 10, so heavy implicit activity (e.g. several add-to-carts) could overtake it.
+
+**What I decided:** confirmed journeys stay **on top**, sorted by score among themselves. Everything else sits below, sorted by score. *Tested:* a confirmed journey with a score of 13 stayed above an unconfirmed one with a higher score.
+
+**Why:** "That's me" is the clearest thing a user can say, and the goal is helping them *finish* that journey.
+
+**Counterpoint I'm keeping in mind:** add to cart isn't a weak signal. It's one of the strongest signs of current intent. And a confirm can go stale: by my own heels logic, a journey I confirmed last week might already be done. Pinned forever, it would sit on top regardless.
+
+**Future work:** confirmed journeys should **lose their top spot after a period with no activity**. That's where explicit and implicit feedback meet, and it's the same tension Pinterest's post describes.
+
+---
 
 ## What I learned
 
-_To fill in as I go._
+Building PinPath taught me that an interest like snowboarding outfits isn't the same as a journey like finding an affordable outfit to actually buy, and that people often abandon journeys for reasons the feed never sees, like price. I learned that feedback only works if it points at something stable, and that 'That's me' is the user telling you, while saves, searches and shop-the-look are you guessing, however strong they seem. A single save can mean 'I'm starting' or 'I'm done', which makes ranking as much a product decision as a maths one. That's why I chose to keep confirmed journeys on top: when users say what they want, that should win.
+
+## Current state
+
+- [x] Infer ranked journeys from an activity log
+- [x] Cache journeys per log version
+- [x] Journey cards with confirm / reject / rename
+- [x] Re-rank from explicit feedback; rejected journeys are never re-suggested
+- [x] Pin feed with implicit signals (click, save, shop the look, add to cart)
+- [x] Confirmed journeys on top, everything else by score
+
+## Next steps
+
+- [ ] **Measure:** run several fake users and show how rankings change as feedback comes in
+- [ ] Normalize implicit scores so "scrolled past" can count fairly
+- [ ] Confirms that expire after inactivity
+- [ ] Detect done vs. abandoned journeys, with an archive
+- [ ] Replace evidence-based pins with a real pin library
+
+## Results
+
+_To fill in after measurements._
