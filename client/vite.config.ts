@@ -7,6 +7,7 @@ export default defineConfig({
     proxy: {
       "/journeys": "http://localhost:3000",
       "/feedback": "http://localhost:3000",
+      "/pin-events": "http://localhost:3000",
     },
   },
 });
