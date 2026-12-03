@@ -20,9 +20,43 @@ type FeedbackState = {
   displayName?: string;
 };
 
+
 const app = express();
 app.use(express.json());
 const client = new Anthropic();
+const CONFIRM_POINTS = 10;
+const PIN_POINTS: Record<string, number> = {
+  view: 0, // logged, not scored yet (see normalization note)
+  click: 2,
+  save: 3,
+  shop_the_look: 4,
+  add_to_cart: 5,
+};
+
+// For each journey: add up the best action taken on each pin
+function implicitScores(hash: string) {
+  const rows = db
+    .prepare(
+      "SELECT journey_id, pin, action FROM pin_events WHERE log_hash = ?",
+    )
+    .all(hash) as { journey_id: string; pin: string; action: string }[];
+
+  const best = new Map<string, Map<string, number>>(); // journey -> pin -> best points
+  for (const r of rows) {
+    const pins = best.get(r.journey_id) ?? new Map<string, number>();
+    pins.set(r.pin, Math.max(pins.get(r.pin) ?? 0, PIN_POINTS[r.action] ?? 0));
+    best.set(r.journey_id, pins);
+  }
+
+  const scores = new Map<string, number>();
+  for (const [journeyId, pins] of best) {
+    scores.set(
+      journeyId,
+      [...pins.values()].reduce((a, b) => a + b, 0),
+    );
+  }
+  return scores;
+}
 
 // Replay this log version's taps in order, so the latest tap wins
 function feedbackFor(hash: string) {
@@ -43,13 +77,29 @@ function feedbackFor(hash: string) {
 
 function applyFeedback(journeys: Journey[], hash: string) {
   const state = feedbackFor(hash);
+  const implicit = implicitScores(hash);
+
   return journeys
-    .filter((j) => !state.get(j.name)?.rejected)
+    .filter((j) => !state.get(j.name)?.rejected) // a reject always wins
     .map((j) => {
       const s = state.get(j.name);
-      return { ...j, id: j.name, name: s?.displayName ?? j.name, confirmed: !!s?.confirmed };
+      const confirmed = !!s?.confirmed;
+      const implicitScore = implicit.get(j.name) ?? 0;
+      return {
+        ...j,
+        id: j.name,
+        name: s?.displayName ?? j.name,
+        confirmed,
+        implicitScore,
+        score: (confirmed ? CONFIRM_POINTS : 0) + implicitScore,
+      };
     })
-    .sort((a, b) => Number(b.confirmed) - Number(a.confirmed) || a.rank - b.rank)
+    .sort(
+      (a, b) =>
+        Number(b.confirmed) - Number(a.confirmed) ||
+        b.score - a.score ||
+        a.rank - b.rank,
+    )
     .map((j, i) => ({ ...j, rank: i + 1 }));
 }
 
@@ -174,3 +224,16 @@ app.get("/feedback", (_req, res) => {
 });
 
 app.listen(3000, () => console.log("PinPath running on http://localhost:3000"));
+
+app.post("/pin-events", (req, res) => {
+  const { logHash, journeyId, pin, action } = req.body ?? {};
+  if (!logHash || !journeyId || !pin || !(action in PIN_POINTS)) {
+    return res.status(400).json({ error: "Invalid pin event" });
+  }
+  db.prepare(
+    "INSERT INTO pin_events (log_hash, journey_id, pin, action, time) VALUES (?, ?, ?, ?, ?)",
+  ).run(logHash, journeyId, pin, action, new Date().toISOString());
+
+  if (action !== "view") console.log("pin event", { journeyId, pin, action });
+  res.status(201).json({ ok: true });
+});
