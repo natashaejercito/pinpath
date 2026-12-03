@@ -18,4 +18,12 @@ db.exec(`
     rank         INTEGER NOT NULL,
     time         TEXT NOT NULL
   );
+    CREATE TABLE IF NOT EXISTS pin_events (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    log_hash   TEXT NOT NULL,
+    journey_id TEXT NOT NULL,
+    pin        TEXT NOT NULL,
+    action     TEXT NOT NULL CHECK (action IN ('view','click','save','shop_the_look','add_to_cart')),
+    time       TEXT NOT NULL
+  );
 `);
