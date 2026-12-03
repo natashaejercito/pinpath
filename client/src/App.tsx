@@ -1,16 +1,15 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import JourneyCard from "./JourneyCard";
 import type { Journey, FeedbackAction, FeedbackEvent } from "./types";
 import "./App.css";
 
 export default function App() {
   const [journeys, setJourneys] = useState<Journey[]>([]);
-  const [status, setStatus] = useState<Record<string, FeedbackAction>>({});
   const [loading, setLoading] = useState(true);
   const [logHash, setLogHash] = useState("");
 
-  useEffect(() => {
-    fetch("/journeys")
+  const loadJourneys = useCallback(() => {
+    return fetch("/journeys")
       .then((r) => r.json())
       .then((data) => {
         setJourneys(data.journeys);
@@ -19,32 +18,32 @@ export default function App() {
       .finally(() => setLoading(false));
   }, []);
 
-  function handleFeedback(
+  useEffect(() => {
+    loadJourneys();
+  }, [loadJourneys]);
+
+  async function handleFeedback(
     j: Journey,
     action: FeedbackAction,
     newName?: string,
   ) {
     const event: FeedbackEvent = {
       logHash,
-      journeyName: j.name,
+      journeyName: j.id, // always the original name
       action,
       newName,
       rank: j.rank,
       time: new Date().toISOString(),
     };
-
-    fetch("/feedback", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(event),
-    }).catch((err) => console.error("feedback failed", err));
-
-    // update the card on screen (green / faded / renamed)
-    setStatus((s) => ({ ...s, [j.name]: action }));
-    if (action === "rename" && newName) {
-      setJourneys((js) =>
-        js.map((x) => (x.name === j.name ? { ...x, name: newName } : x)),
-      );
+    try {
+      await fetch("/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(event),
+      });
+      await loadJourneys(); // server re-ranks, page updates
+    } catch (err) {
+      console.error("feedback failed", err);
     }
   }
 
@@ -53,11 +52,14 @@ export default function App() {
       <h1>PinPath</h1>
       <p className="subtitle">Looks like you're working on…</p>
       {loading && <p>Reading your activity…</p>}
+      {!loading && journeys.length === 0 && (
+        <p>No active journeys right now.</p>
+      )}
       {journeys.map((j) => (
         <JourneyCard
-          key={j.rank}
+          key={j.id}
           journey={j}
-          status={status[j.name]}
+          status={j.confirmed ? "confirm" : undefined}
           onFeedback={(action, newName) => handleFeedback(j, action, newName)}
         />
       ))}

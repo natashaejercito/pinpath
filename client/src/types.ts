@@ -1,8 +1,10 @@
 export type Journey = {
+  id: string; // original name, never changes
   rank: number;
-  name: string;
+  name: string; // display name (may be renamed)
   confidence: number;
   evidence: string[];
+  confirmed: boolean;
 };
 
 export type FeedbackAction = "confirm" | "reject" | "rename";

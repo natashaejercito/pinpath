@@ -8,10 +8,50 @@ import { db } from "./db";
 
 type Action = keyof typeof ACTION_WEIGHT;
 type ActivityEvent = { time: string; action: Action; item: string };
+type Journey = {
+  rank: number;
+  name: string;
+  confidence: number;
+  evidence: string[];
+};
+type FeedbackState = {
+  confirmed: boolean;
+  rejected: boolean;
+  displayName?: string;
+};
 
 const app = express();
 app.use(express.json());
 const client = new Anthropic();
+
+// Replay this log version's taps in order, so the latest tap wins
+function feedbackFor(hash: string) {
+  const rows = db
+    .prepare("SELECT journey_name, action, new_name FROM feedback WHERE log_hash = ? ORDER BY id")
+    .all(hash) as { journey_name: string; action: string; new_name: string | null }[];
+
+  const state = new Map<string, FeedbackState>();
+  for (const r of rows) {
+    const s = state.get(r.journey_name) ?? { confirmed: false, rejected: false };
+    if (r.action === "confirm") { s.confirmed = true; s.rejected = false; }
+    if (r.action === "reject")  { s.rejected = true;  s.confirmed = false; }
+    if (r.action === "rename" && r.new_name) s.displayName = r.new_name;
+    state.set(r.journey_name, s);
+  }
+  return state;
+}
+
+function applyFeedback(journeys: Journey[], hash: string) {
+  const state = feedbackFor(hash);
+  return journeys
+    .filter((j) => !state.get(j.name)?.rejected)
+    .map((j) => {
+      const s = state.get(j.name);
+      return { ...j, id: j.name, name: s?.displayName ?? j.name, confirmed: !!s?.confirmed };
+    })
+    .sort((a, b) => Number(b.confirmed) - Number(a.confirmed) || a.rank - b.rank)
+    .map((j, i) => ({ ...j, rank: i + 1 }));
+}
 
 // Read the log and fingerprint it. If the log changes, the hash changes,
 // and we know the cached journeys are out of date.
@@ -23,7 +63,7 @@ function loadLog() {
   return { weighted, hash };
 }
 
-async function inferJourneys(weightedLog: unknown) {
+async function inferJourneys(weightedLog: unknown, rejected: string[]): Promise<{ journeys: Journey[] }> {
   const msg = await client.messages.create({
     model: "claude-haiku-5-5",
     max_tokens: 1000,
@@ -40,7 +80,7 @@ Return ONLY strict JSON, no other text, in this shape:
 { "journeys": [ { "rank": 1, "name": "short journey name", "confidence": 0.0-1.0, "evidence": ["item", "..."] } ] }
 
 Return at most 3 journeys, ranked by how clearly the user is pursuing them.
-Ignore isolated or low-weight interests.`,
+Ignore isolated or low-weight interests. ${rejected.length ? `The user has rejected these journeys. Do not suggest them again: ${rejected.join(", ")}` : ""}`,
       },
     ],
   });
@@ -62,28 +102,28 @@ app.get("/journeys", async (req, res) => {
     const { weighted, hash } = loadLog();
     const forceRefresh = req.query.refresh === "1";
 
+    let result: { journeys: Journey[] } | undefined;
+    let cached = false;
+
     if (!forceRefresh) {
-      const cached = db
+      const row = db
         .prepare("SELECT journeys FROM journey_cache WHERE log_hash = ?")
         .get(hash) as { journeys: string } | undefined;
-      if (cached) {
-        console.log("cache hit", hash);
-        return res.json({
-          ...JSON.parse(cached.journeys),
-          logHash: hash,
-          cached: true,
-        });
-      }
+      if (row) { result = JSON.parse(row.journeys); cached = true; }
     }
 
-    console.log("cache miss, calling LLM", hash);
-    const result = await inferJourneys(weighted);
+    if (!result) {
+      const rejected = (db
+        .prepare("SELECT DISTINCT journey_name FROM feedback WHERE action = 'reject'")
+        .all() as { journey_name: string }[]).map((r) => r.journey_name);
 
-    db.prepare(
-      "INSERT OR REPLACE INTO journey_cache (log_hash, journeys, created_at) VALUES (?, ?, ?)",
-    ).run(hash, JSON.stringify(result), new Date().toISOString());
-
-    res.json({ ...result, logHash: hash, cached: false });
+      console.log("calling LLM", hash, "avoiding:", rejected);
+      result = await inferJourneys(weighted, rejected);
+      db.prepare(
+        "INSERT OR REPLACE INTO journey_cache (log_hash, journeys, created_at) VALUES (?, ?, ?)"
+      ).run(hash, JSON.stringify(result), new Date().toISOString());
+    }
+    res.json({ journeys: applyFeedback(result.journeys, hash), logHash: hash, cached });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Failed to infer journeys" });
