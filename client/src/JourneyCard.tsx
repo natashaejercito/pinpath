@@ -1,13 +1,48 @@
-import { useState } from "react";
-import type { Journey, FeedbackAction } from "./types";
+import { useEffect, useState } from "react";
+import type { Journey, FeedbackAction, PinAction } from "./types";
 
 type Props = {
   journey: Journey;
   status?: FeedbackAction;
   onFeedback: (action: FeedbackAction, newName?: string) => void;
+  onPinEvent: (pin: string, action: PinAction) => void;
 };
 
-export default function JourneyCard({ journey, status, onFeedback }: Props) {
+function Pin({
+  label,
+  onEvent,
+}: {
+  label: string;
+  onEvent: (a: PinAction) => void;
+}) {
+  useEffect(() => {
+    onEvent("view");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const act = (a: PinAction) => (e: React.MouseEvent) => {
+    e.stopPropagation(); // so the button doesn't also count as a click on the pin
+    onEvent(a);
+  };
+
+  return (
+    <div className="pin" onClick={() => onEvent("click")}>
+      <span className="pin-label">{label}</span>
+      <div className="pin-actions">
+        <button onClick={act("save")}>Save</button>
+        <button onClick={act("shop_the_look")}>Shop</button>
+        <button onClick={act("add_to_cart")}>Cart</button>
+      </div>
+    </div>
+  );
+}
+
+export default function JourneyCard({
+  journey,
+  status,
+  onFeedback,
+  onPinEvent,
+}: Props) {
   const [renaming, setRenaming] = useState(false);
   const [draft, setDraft] = useState(journey.name);
 
@@ -21,7 +56,16 @@ export default function JourneyCard({ journey, status, onFeedback }: Props) {
         </span>
       </div>
 
-      <p className="evidence">Because you: {journey.evidence.join(", ")}</p>
+      <p className="score">
+        score {journey.score} = {journey.confirmed ? "confirm 10 + " : ""}pins{" "}
+        {journey.implicitScore}
+      </p>
+
+      <div className="pins">
+        {journey.evidence.map((item) => (
+          <Pin key={item} label={item} onEvent={(a) => onPinEvent(item, a)} />
+        ))}
+      </div>
 
       {renaming ? (
         <div className="actions">
