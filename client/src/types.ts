@@ -5,9 +5,17 @@ export type Journey = {
   confidence: number;
   evidence: string[];
   confirmed: boolean;
+  score: number;
+  implicitScore: number;
 };
 
 export type FeedbackAction = "confirm" | "reject" | "rename";
+export type PinAction =
+  | "view"
+  | "click"
+  | "save"
+  | "shop_the_look"
+  | "add_to_cart";
 
 export type FeedbackEvent = {
   logHash: string;
