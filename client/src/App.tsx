@@ -10,7 +10,7 @@ export default function App() {
   const [logHash, setLogHash] = useState("");
 
   const loadJourneys = useCallback(() => {
-    return fetch("/journeys")
+    return fetch(`/journeys${window.location.search}`)
       .then((r) => r.json())
       .then((data) => {
         setJourneys(data.journeys);
