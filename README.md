@@ -2,13 +2,17 @@
 
 > Turning user activity and feedback into better-ranked journeys.
 
+
+https://github.com/user-attachments/assets/c88aa78f-1790-496c-8a9a-c14424f62a66
+
 PinPath is a small demo inspired by Pinterest's work on **user journeys**: inferring the goals people are actively working toward (like *setting up a study desk*), not just their interests (like *desks*). It reads a user's activity log, asks an LLM to name and rank their journeys, then collects feedback on each one so the ranking can improve.
+
+**Result:** in a small simulation with four fake users, feedback corrected a wrong journey ranking in 24 of 24 runs, but an abandoned journey only lost by 2 points, because nothing detects when a journey is over. Details in the [case study](docs/case-study.md).
 
 Based on Pinterest Engineering's posts:
 - [From Activity to Intent: Generating User Journeys with LLMs](https://medium.com/pinterest-engineering/from-activity-to-intent-generating-user-journeys-with-llms-9652b9417626)
 - [Identify User Journeys at Pinterest](https://medium.com/pinterest-engineering/identify-user-journeys-at-pinterest-b517f6275b42)
 
-Why I built it → [docs/case-study.md](docs/case-study.md)
 
 ## How it works
 
