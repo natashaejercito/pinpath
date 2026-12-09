@@ -119,6 +119,21 @@ A click is worth a fifth of a confirm, so it takes several to equal one clear "y
 **Future work:** confirmed journeys should **lose their top spot after a period with no activity**. That's where explicit and implicit feedback meet, and it's the same tension Pinterest's post describes.
 
 ---
+## Results
+
+| User | Feedback style | Real goal #1 before | Real goal #1 after |
+|---|---|---|---|
+| mika | one "That's me" | 0 / 8 | 8 / 8 |
+| jordan | two add-to-carts, no taps | 3 / 8 | 8 / 8 |
+| sam | one click on recent activity | 1 / 8 | 8 / 8 |
+| ana | confirms her real goal, but adds 3 carts to the decoy | 5 / 5 | 5 / 5 |
+
+**What this shows**
+- **A small amount of feedback reliably corrected a wrong ranking.** Across mika, jordan and sam, the LLM put the real goal first in 4 of 24 runs; after feedback, 24 of 24.
+- **Implicit feedback alone was enough** (jordan): two add-to-carts moved the real goal to #1 with no explicit taps, winning 10 to 2.
+- **The confirm-on-top rule held** (ana): the decoy scored 15 from three add-to-carts, higher than the confirmed journey's 10, but the confirmed journey stayed #1 in 5 of 5 runs (decoy score verified in 3).
+- **The LLM favoured volume over recency** (sam): five saves in one evening a month ago beat recent activity in 7 of 8 runs. This is my heels story reproduced.
+- **Sam's fix is fragile.** The real goal won by only 2 points (2 vs. 0); a single click on a heels pin would tie it. PinPath isn't recognising the heels journey as finished, it's just barely outscoring it. That's the gap version 3 targets.
 
 ## What I learned
 
@@ -141,6 +156,4 @@ Building PinPath taught me that an interest like snowboarding outfits isn't the 
 - [ ] Detect done vs. abandoned journeys, with an archive
 - [ ] Replace evidence-based pins with a real pin library
 
-## Results
 
-_To fill in after measurements._
