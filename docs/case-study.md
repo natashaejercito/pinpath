@@ -147,10 +147,9 @@ Building PinPath taught me that an interest like snowboarding outfits isn't the 
 - [x] Re-rank from explicit feedback; rejected journeys are never re-suggested
 - [x] Pin feed with implicit signals (click, save, shop the look, add to cart)
 - [x] Confirmed journeys on top, everything else by score
-
+- [x] **Measure:** run several fake users and show how rankings change as feedback comes in
 ## Next steps
 
-- [ ] **Measure:** run several fake users and show how rankings change as feedback comes in
 - [ ] Normalize implicit scores so "scrolled past" can count fairly
 - [ ] Confirms that expire after inactivity
 - [ ] Detect done vs. abandoned journeys, with an archive
