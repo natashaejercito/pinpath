@@ -1,0 +1,48 @@
+[
+  {
+    "time": "2026-11-08T20:10",
+    "action": "search",
+    "item": "tokyo winter street style"
+  },
+  {
+    "time": "2026-11-08T20:14",
+    "action": "save",
+    "item": "layered wool coat outfit tokyo"
+  },
+  {
+    "time": "2026-11-09T21:02",
+    "action": "save",
+    "item": "shibuya night outfit inspo"
+  },
+  {
+    "time": "2026-11-10T19:30",
+    "action": "save",
+    "item": "japan travel capsule wardrobe"
+  },
+  {
+    "time": "2026-11-12T18:45",
+    "action": "click",
+    "item": "uniqlo heattech layering guide"
+  },
+  { "time": "2026-11-20T09:15", "action": "view", "item": "cat in a box" },
+  {
+    "time": "2026-12-01T19:00",
+    "action": "search",
+    "item": "snowboarding outfit women"
+  },
+  {
+    "time": "2026-12-01T19:04",
+    "action": "click",
+    "item": "pastel snowboard jacket"
+  },
+  {
+    "time": "2026-12-03T20:20",
+    "action": "save",
+    "item": "waterproof snowboard pants"
+  },
+  {
+    "time": "2026-12-05T21:10",
+    "action": "view",
+    "item": "snowboard goggles and helmet set"
+  }
+]

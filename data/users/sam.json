@@ -1,0 +1,39 @@
+[
+  {
+    "time": "2026-11-01T19:00",
+    "action": "search",
+    "item": "heels for a wedding"
+  },
+  { "time": "2026-11-01T19:04", "action": "save", "item": "nude block heels" },
+  {
+    "time": "2026-11-01T19:06",
+    "action": "save",
+    "item": "strappy gold heels"
+  },
+  { "time": "2026-11-01T19:09", "action": "save", "item": "pointed toe pumps" },
+  {
+    "time": "2026-11-01T19:12",
+    "action": "save",
+    "item": "heel collection closet display"
+  },
+  {
+    "time": "2026-11-01T19:15",
+    "action": "save",
+    "item": "comfortable heels for standing"
+  },
+  {
+    "time": "2026-11-29T20:00",
+    "action": "search",
+    "item": "study corner small apartment"
+  },
+  {
+    "time": "2026-12-03T21:10",
+    "action": "click",
+    "item": "floating desk shelf"
+  },
+  {
+    "time": "2026-12-06T10:30",
+    "action": "click",
+    "item": "ergonomic chair under 200"
+  }
+]

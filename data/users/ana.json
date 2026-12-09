@@ -1,0 +1,39 @@
+[
+  {
+    "time": "2026-11-20T19:00",
+    "action": "search",
+    "item": "japan trip outfits december"
+  },
+  {
+    "time": "2026-11-20T19:05",
+    "action": "save",
+    "item": "kyoto temple day outfit"
+  },
+  {
+    "time": "2026-11-22T20:10",
+    "action": "save",
+    "item": "tokyo cafe hopping outfit"
+  },
+  {
+    "time": "2026-11-25T21:00",
+    "action": "click",
+    "item": "packing list for japan in winter"
+  },
+  {
+    "time": "2026-11-28T18:30",
+    "action": "search",
+    "item": "snowboarding outfit beginner"
+  },
+  {
+    "time": "2026-11-28T18:35",
+    "action": "click",
+    "item": "oversized snowboard jacket"
+  },
+  { "time": "2026-12-01T19:20", "action": "save", "item": "snowboard mittens" },
+  { "time": "2026-12-03T22:00", "action": "view", "item": "funny dog meme" },
+  {
+    "time": "2026-12-04T20:15",
+    "action": "click",
+    "item": "hokkaido ski resort outfit"
+  }
+]
