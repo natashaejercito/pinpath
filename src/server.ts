@@ -105,8 +105,12 @@ function applyFeedback(journeys: Journey[], hash: string) {
 
 // Read the log and fingerprint it. If the log changes, the hash changes,
 // and we know the cached journeys are out of date.
-function loadLog() {
-  const raw = readFileSync("data/activity-log.json", "utf-8");
+function loadLog(user?: string) {
+  const path =
+    user && /^[a-z0-9-]+$/.test(user)
+      ? `data/users/${user}.json`
+      : "data/activity-log.json";
+  const raw = readFileSync(path, "utf-8");
   const log: ActivityEvent[] = JSON.parse(raw);
   const hash = createHash("sha256").update(raw).digest("hex").slice(0, 16);
   const weighted = log.map((e) => ({ ...e, weight: ACTION_WEIGHT[e.action] }));
@@ -149,7 +153,7 @@ Ignore isolated or low-weight interests. ${rejected.length ? `The user has rejec
 // GET /journeys?refresh=1 → force a new LLM call
 app.get("/journeys", async (req, res) => {
   try {
-    const { weighted, hash } = loadLog();
+    const { weighted, hash } = loadLog(req.query.user as string | undefined);
     const forceRefresh = req.query.refresh === "1";
 
     let result: { journeys: Journey[] } | undefined;
